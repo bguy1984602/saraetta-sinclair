@@ -61,5 +61,88 @@
 </div></section>
 </main>
 <footer><div class="wrap foot"><span>© 2026 Saraetta Sinclair · All rights reserved</span><span><a href="mailto:contact@saraettasinclair.com">Contact the author</a> · Cover artwork is AI-generated</span></div></footer>
+<div id="paperback-analytics-choice" hidden style="margin:1rem auto;max-width:72ch;padding:0 1rem;font-size:.875rem">
+  <label><input id="paperback-analytics-opt-in" type="checkbox"> Allow optional Google Analytics for paperback link clicks</label>
+  <p>Off by default. If enabled, Google Analytics uses cookies to count clicks to the Amazon paperback. This does not track purchases. You can turn it off here at any time. <a href="https://policies.google.com/technologies/partner-sites">How Google handles this data</a></p>
+</div>
+<script>
+(() => {
+  'use strict';
+  const id = 'G-DB40V0YEE0';
+  const key = 'saraetta-paperback-analytics';
+  const destination = 'https://www.amazon.com/dp/B0HWFKFPFN';
+  const choice = document.getElementById('paperback-analytics-choice');
+  const input = document.getElementById('paperback-analytics-opt-in');
+  if (!choice || !input) return;
+  let allowed = false;
+  let initialized = false;
+  try { allowed = localStorage.getItem(key) === 'yes'; } catch {}
+  input.checked = allowed;
+  choice.hidden = false;
+  const send = function () { (window.dataLayer ||= []).push(arguments); };
+  const prepare = () => {
+    window['ga-disable-' + id] = false;
+    if (initialized) return;
+    initialized = true;
+    send('consent', 'default', {
+      analytics_storage: 'granted', ad_storage: 'denied',
+      ad_user_data: 'denied', ad_personalization: 'denied'
+    });
+    send('js', new Date());
+    send('config', id, {
+      send_page_view: false,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      page_location: 'https://saraettasinclair.com/know-your-place.html'
+    });
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+    document.head.appendChild(script);
+  };
+  input.addEventListener('change', () => {
+    allowed = input.checked;
+    try { if (allowed) localStorage.setItem(key, 'yes'); else localStorage.removeItem(key); } catch {}
+    if (allowed) {
+      window['ga-disable-' + id] = false;
+      if (initialized) send('consent', 'update', {analytics_storage: 'granted'});
+    } else if (initialized) {
+      send('consent', 'update', {analytics_storage: 'denied'});
+      window['ga-disable-' + id] = true;
+      for (const item of document.cookie.split(';')) {
+        const name = item.split('=')[0].trim();
+        if (name === '_ga' || name === '_ga_' + id.slice(2)) {
+          document.cookie = name + '=; Max-Age=0; path=/';
+          document.cookie = name + '=; Max-Age=0; path=/; domain=saraettasinclair.com';
+        }
+      }
+    }
+  });
+  const onClick = (event) => {
+    if (!allowed || event.defaultPrevented || (event.type === 'auxclick' && event.button !== 1)) return;
+    const sameTab = event.type === 'click' && event.button === 0 &&
+      !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+    let finished = false;
+    const follow = () => {
+      if (!sameTab || finished) return;
+      finished = true;
+      window.location.assign(destination);
+    };
+    if (sameTab) {
+      event.preventDefault();
+      window.setTimeout(follow, 600);
+    }
+    prepare();
+    send('event', 'paperback_amazon_click', {
+      send_to: id, link_url: destination,
+      event_callback: follow, event_timeout: 550
+    });
+  };
+  for (const a of document.querySelectorAll('a[href="' + destination + '"]')) {
+    a.addEventListener('click', onClick);
+    a.addEventListener('auxclick', onClick);
+  }
+})();
+</script>
 </body>
 </html>
